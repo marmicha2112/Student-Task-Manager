@@ -3,6 +3,7 @@ require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
 const session = require('express-session');
+const bcrypt = require('bcryptjs');
 const db = require('./db');
 
 const app = express();
@@ -39,6 +40,64 @@ app.get('/', (req, res)=>{
 // Simple route to check that the backend is running.
 app.get('/api/health', (req, res) => {
   res.json({ message: 'Backend server is running.' });
+});
+
+// Register a new user account.
+app.post('/api/register', async (req, res) => {
+  try {
+    const { name, email, password } = req.body || {};
+
+    // Check that all fields are present and are strings.
+    if (
+      typeof name !== 'string' ||
+      typeof email !== 'string' ||
+      typeof password !== 'string'
+    ) {
+      return res.status(400).json({ message: 'Name, email, and password are required.' });
+    }
+
+    const cleanName = name.trim();
+    const cleanEmail = email.trim().toLowerCase();
+
+    if (!cleanName || !cleanEmail || !password) {
+      return res.status(400).json({ message: 'Name, email, and password are required.' });
+    }
+
+    const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailPattern.test(cleanEmail)) {
+      return res.status(400).json({ message: 'Please provide a valid email address.' });
+    }
+
+    if (password.length < 8) {
+      return res.status(400).json({ message: 'Password must be at least 8 characters long.' });
+    }
+
+    // Check whether this email is already registered.
+    const existingUser = db.prepare('SELECT id FROM Users WHERE email = ?').get(cleanEmail);
+    if (existingUser) {
+      return res.status(409).json({ message: 'This email is already registered.' });
+    }
+
+    // Hash the password before saving it to the database.
+    const passwordHash = await bcrypt.hash(password, 10);
+
+    // Save the new user with a parameterized query.
+    const result = db.prepare(
+      'INSERT INTO Users (name, email, password_hash) VALUES (?, ?, ?)'
+    ).run(cleanName, cleanEmail, passwordHash);
+
+    return res.status(201).json({
+      message: 'User registered successfully.',
+      user: {
+        id: result.lastInsertRowid,
+        name: cleanName,
+        email: cleanEmail
+      }
+    });
+  } catch (error) {
+    console.error('Registration error:', error);
+    return res.status(500).json({ message: 'An unexpected error occurred during registration.' });
+  }
 });
 
 app.listen(PORT, () => {
