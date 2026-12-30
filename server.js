@@ -100,6 +100,60 @@ app.post('/api/register', async (req, res) => {
   }
 });
 
+// Log in an existing user and create an authenticated session.
+app.post('/api/login', async (req, res) => {
+  try {
+    const { email, password } = req.body || {};
+
+    // Check that both fields are present and are strings.
+    if (typeof email !== 'string' || typeof password !== 'string') {
+      return res.status(400).json({ message: 'Email and password are required.' });
+    }
+
+    const cleanEmail = email.trim().toLowerCase();
+    if (!cleanEmail || !password) {
+      return res.status(400).json({ message: 'Email and password are required.' });
+    }
+
+    // Find the user by email with a parameterized query.
+    const user = db.prepare(
+      'SELECT id, name, email, password_hash FROM Users WHERE email = ?'
+    ).get(cleanEmail);
+
+    if (!user) {
+      return res.status(401).json({ message: 'Email or password is incorrect.' });
+    }
+
+    // Compare the submitted password with the saved password hash.
+    const passwordMatches = await bcrypt.compare(password, user.password_hash);
+    if (!passwordMatches) {
+      return res.status(401).json({ message: 'Email or password is incorrect.' });
+    }
+
+    // Replace the current session before marking the user as logged in.
+    req.session.regenerate((error) => {
+      if (error) {
+        console.error('Session regeneration error:', error);
+        return res.status(500).json({ message: 'Could not create a login session.' });
+      }
+
+      req.session.userId = user.id;
+
+      return res.status(200).json({
+        message: 'Login successful.',
+        user: {
+          id: user.id,
+          name: user.name,
+          email: user.email
+        }
+      });
+    });
+  } catch (error) {
+    console.error('Login error:', error);
+    return res.status(500).json({ message: 'An unexpected error occurred during login.' });
+  }
+});
+
 app.listen(PORT, () => {
   console.log(`Server is running at http://localhost:${PORT}`);
 });
