@@ -139,19 +139,84 @@ app.post('/api/login', async (req, res) => {
 
       req.session.userId = user.id;
 
-      return res.status(200).json({
-        message: 'Login successful.',
-        user: {
-          id: user.id,
-          name: user.name,
-          email: user.email
+      // Save the new authenticated session before sending the response.
+      req.session.save((saveError) => {
+        if (saveError) {
+          console.error('Session save error:', saveError);
+          return res.status(500).json({ message: 'Could not save the login session.' });
         }
+
+        return res.status(200).json({
+          message: 'Login successful.',
+          user: {
+            id: user.id,
+            name: user.name,
+            email: user.email
+          }
+        });
       });
     });
   } catch (error) {
     console.error('Login error:', error);
     return res.status(500).json({ message: 'An unexpected error occurred during login.' });
   }
+});
+
+// Return details for the user in the current session.
+app.get('/api/me', (req, res) => {
+  if (!req.session.userId) {
+    return res.status(401).json({ message: 'You must be logged in to view your account.' });
+  }
+
+  try {
+    // Look up only safe user details using the session user ID.
+    const user = db.prepare(
+      'SELECT id, name, email FROM Users WHERE id = ?'
+    ).get(req.session.userId);
+
+    if (!user) {
+      // Remove the session if it points to a user that no longer exists.
+      return req.session.destroy((error) => {
+        if (error) {
+          console.error('Invalid session destroy error:', error);
+          return res.status(500).json({ message: 'Could not clear the invalid session.' });
+        }
+
+        res.clearCookie('connect.sid', {
+          path: '/',
+          httpOnly: true,
+          sameSite: 'lax',
+          secure: false
+        });
+        return res.status(401).json({ message: 'Your session is no longer valid. Please log in again.' });
+      });
+    }
+
+    return res.status(200).json({ user });
+  } catch (error) {
+    console.error('Current user lookup error:', error);
+    return res.status(500).json({ message: 'Could not retrieve the current user.' });
+  }
+});
+
+// Destroy the current session and clear its cookie.
+app.post('/api/logout', (req, res) => {
+  req.session.destroy((error) => {
+    if (error) {
+      console.error('Logout error:', error);
+      return res.status(500).json({ message: 'Could not log out.' });
+    }
+
+    // connect.sid is the default cookie name used by express-session.
+    res.clearCookie('connect.sid', {
+      path: '/',
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: false
+    });
+
+    return res.status(200).json({ message: 'Logged out successfully.' });
+  });
 });
 
 app.listen(PORT, () => {
