@@ -219,6 +219,83 @@ app.post('/api/logout', (req, res) => {
   });
 });
 
+// Add one task or several tasks for the user who is logged in.
+app.post('/api/tasks', (req, res) => {
+  if (!req.session.userId) {
+    return res.status(401).json({ message: 'You must be logged in to add a task.' });
+  }
+
+  try {
+    const body = req.body || {};
+    let taskList;
+    let isMultiple = false;
+
+    // A tasks array means batch mode; otherwise treat the body as one task.
+    if (Object.prototype.hasOwnProperty.call(body, 'tasks')) {
+      if (!Array.isArray(body.tasks) || body.tasks.length === 0) {
+        return res.status(400).json({ message: 'Tasks must be a non-empty array.' });
+      }
+      taskList = body.tasks;
+      isMultiple = true;
+    } else {
+      taskList = [body];
+    }
+
+    // Validate and clean every task before inserting any of them.
+    const cleanTasks = [];
+    for (const task of taskList) {
+      if (!task || typeof task !== 'object' || Array.isArray(task)) {
+        return res.status(400).json({ message: 'Each task must be an object.' });
+      }
+
+      if (typeof task.title !== 'string' || !task.title.trim()) {
+        return res.status(400).json({ message: 'Every task must have a non-empty title.' });
+      }
+
+      if (task.description !== undefined && typeof task.description !== 'string') {
+        return res.status(400).json({ message: 'Task descriptions must be text.' });
+      }
+
+      cleanTasks.push({
+        title: task.title.trim(),
+        description: task.description === undefined ? '' : task.description.trim()
+      });
+    }
+
+    const userId = req.session.userId;
+    // Use one transaction so a batch is saved completely or rolled back.
+    const createTasks = db.transaction((tasksToCreate) => {
+      return tasksToCreate.map((task) => {
+        const result = db.prepare(
+          'INSERT INTO Tasks (user_id, title, description) VALUES (?, ?, ?)'
+        ).run(userId, task.title, task.description);
+
+        // Read back the task, including its database-provided status and timestamp.
+        return db.prepare(
+          'SELECT id, user_id, title, description, status, created_at FROM Tasks WHERE id = ? AND user_id = ?'
+        ).get(result.lastInsertRowid, userId);
+      });
+    });
+
+    const createdTasks = createTasks(cleanTasks);
+
+    if (isMultiple) {
+      return res.status(201).json({
+        message: 'Tasks created successfully.',
+        tasks: createdTasks
+      });
+    }
+
+    return res.status(201).json({
+      message: 'Task created successfully.',
+      task: createdTasks[0]
+    });
+  } catch (error) {
+    console.error('Add task error:', error);
+    return res.status(500).json({ message: 'An unexpected error occurred while creating the task.' });
+  }
+});
+
 app.listen(PORT, () => {
   console.log(`Server is running at http://localhost:${PORT}`);
 });
