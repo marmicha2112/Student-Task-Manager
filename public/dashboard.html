@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Plan, track, and manage your personal student tasks.">
+  <title>Student Task Manager | Dashboard</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="dashboard.js" defer></script>
+</head>
+<body class="dashboard-page">
+  <header class="topbar">
+    <a class="brand" href="dashboard.html" aria-label="Student Task Manager dashboard">
+      <span class="brand-mark" aria-hidden="true">S</span>
+      <span>Student Task Manager</span>
+    </a>
+    <button class="button button-outline" id="logout-button" type="button">Log out</button>
+  </header>
+
+  <main class="dashboard-shell">
+    <section class="welcome-row" aria-labelledby="welcome-heading">
+      <div>
+        <p class="eyebrow">Your personal workspace</p>
+        <h1 id="welcome-heading">Welcome back, <span id="welcome-name">Student</span></h1>
+        <p class="welcome-copy">Here’s a look at what’s on your plate. Keep moving one task at a time.</p>
+      </div>
+      <div class="date-chip" aria-label="Task overview">
+        <span class="date-chip-dot" aria-hidden="true"></span>
+        <span>Your progress, at a glance</span>
+      </div>
+    </section>
+
+    <section class="summary-grid" aria-label="Task summary">
+      <article class="summary-card summary-total">
+        <div class="summary-card-top"><span>Total tasks</span><span class="summary-icon" aria-hidden="true">▦</span></div>
+        <p class="summary-value" id="summary-total">0</p>
+        <p class="summary-caption">Across your task list</p>
+      </article>
+      <article class="summary-card summary-pending">
+        <div class="summary-card-top"><span>Pending</span><span class="summary-icon" aria-hidden="true">◷</span></div>
+        <p class="summary-value" id="summary-pending">0</p>
+        <p class="summary-caption">Ready for your attention</p>
+      </article>
+      <article class="summary-card summary-progress">
+        <div class="summary-card-top"><span>In progress</span><span class="summary-icon" aria-hidden="true">↗</span></div>
+        <p class="summary-value" id="summary-in-progress">0</p>
+        <p class="summary-caption">Currently underway</p>
+      </article>
+      <article class="summary-card summary-completed">
+        <div class="summary-card-top"><span>Completed</span><span class="summary-icon" aria-hidden="true">✓</span></div>
+        <p class="summary-value" id="summary-completed">0</p>
+        <p class="summary-caption">Nice work getting these done</p>
+      </article>
+    </section>
+
+    <section class="dashboard-content" aria-label="Manage your tasks">
+      <section class="panel add-task-panel" aria-labelledby="add-task-heading">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">Start with a clear next step</p>
+            <h2 id="add-task-heading">Add a task</h2>
+          </div>
+          <span class="heading-mark" aria-hidden="true">＋</span>
+        </div>
+
+        <form id="add-task-form" class="task-form" novalidate>
+          <div class="field-group">
+            <label for="task-title">Task title</label>
+            <input id="task-title" name="title" type="text" maxlength="160" placeholder="For example, review chapter 4" required>
+          </div>
+          <div class="field-group">
+            <label for="task-description">Description <span class="optional-label">(optional)</span></label>
+            <textarea id="task-description" name="description" rows="4" placeholder="Add a few details to help you get started"></textarea>
+          </div>
+          <p class="form-message" id="task-form-message" role="status" aria-live="polite"></p>
+          <button class="button button-primary" id="add-task-submit" type="submit">Add task <span aria-hidden="true">＋</span></button>
+        </form>
+      </section>
+
+      <section class="panel task-list-panel" aria-labelledby="tasks-heading">
+        <div class="task-list-heading">
+          <div>
+            <p class="eyebrow">Plan, focus, finish</p>
+            <h2 id="tasks-heading">Your tasks</h2>
+          </div>
+          <span class="task-count" id="visible-task-count">0 tasks</span>
+        </div>
+
+        <div class="task-controls">
+          <div class="search-field">
+            <label class="visually-hidden" for="task-search">Search tasks</label>
+            <span class="search-icon" aria-hidden="true">⌕</span>
+            <input id="task-search" type="search" placeholder="Search your tasks" autocomplete="off">
+          </div>
+          <div class="filter-field">
+            <label class="visually-hidden" for="task-status-filter">Filter tasks by status</label>
+            <select id="task-status-filter">
+              <option value="all">All statuses</option>
+              <option value="Pending">Pending</option>
+              <option value="In Progress">In Progress</option>
+              <option value="Completed">Completed</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="task-list" id="task-list" aria-live="polite" aria-relevant="additions removals">
+          <div class="empty-state" id="task-empty-state">
+            <span class="empty-state-icon" aria-hidden="true">✓</span>
+            <h3>No tasks to show yet</h3>
+            <p>Add a task to begin building your plan.</p>
+          </div>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <template id="task-template">
+    <article class="task-card">
+      <div class="task-card-main">
+        <div class="task-title-row">
+          <h3 class="task-title"></h3>
+          <span class="status-badge"></span>
+        </div>
+        <p class="task-description"></p>
+        <p class="task-created"></p>
+      </div>
+      <div class="task-actions">
+        <button class="button button-small button-edit" type="button" data-action="edit">Edit</button>
+        <button class="button button-small button-danger" type="button" data-action="delete">Delete</button>
+      </div>
+    </article>
+  </template>
+</body>
+</html>

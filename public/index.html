@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Sign in or create an account to organize your student tasks.">
+  <title>Student Task Manager | Welcome</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="auth.js" defer></script>
+</head>
+<body class="auth-page">
+  <main class="auth-layout">
+    <section class="auth-intro" aria-labelledby="brand-title">
+      <a class="brand" href="index.html" aria-label="Student Task Manager home">
+        <span class="brand-mark" aria-hidden="true">S</span>
+        <span>Student Task Manager</span>
+      </a>
+
+      <div class="intro-copy">
+        <p class="eyebrow">Make room for your best work</p>
+        <h1 id="brand-title">One clear plan for everything on your list.</h1>
+        <p class="intro-description">Keep your assignments, study goals, and everyday tasks organized in one calm, simple workspace.</p>
+        <div class="intro-note" aria-hidden="true">
+          <span class="note-check">✓</span>
+          <span>Small steps add up. Start with one task.</span>
+        </div>
+      </div>
+
+      <p class="intro-footer">A little more focus, one day at a time.</p>
+    </section>
+
+    <section class="auth-side" aria-label="Account access">
+      <div class="auth-card">
+        <div class="auth-card-heading">
+          <p class="eyebrow">Your workspace</p>
+          <h2>Welcome</h2>
+          <p>Sign in to continue or create your student account.</p>
+        </div>
+
+        <div class="auth-tabs" role="tablist" aria-label="Choose an account action">
+          <button class="auth-tab is-active" id="login-tab" type="button" role="tab" aria-selected="true" aria-controls="login-panel">Log in</button>
+          <button class="auth-tab" id="register-tab" type="button" role="tab" aria-selected="false" aria-controls="register-panel" tabindex="-1">Create account</button>
+        </div>
+
+        <p class="form-message" id="auth-message" role="status" aria-live="polite"></p>
+
+        <section class="form-panel" id="login-panel" role="tabpanel" aria-labelledby="login-tab">
+          <form id="login-form" novalidate>
+            <div class="field-group">
+              <label for="login-email">Email address</label>
+              <input id="login-email" name="email" type="email" autocomplete="email" placeholder="you@example.com" required>
+            </div>
+
+            <div class="field-group">
+              <label for="login-password">Password</label>
+              <input id="login-password" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required>
+            </div>
+
+            <button class="button button-primary button-full" id="login-submit" type="submit">Log in</button>
+          </form>
+          <p class="form-switch-copy">New here? <button class="text-button" id="open-register" type="button">Create an account</button></p>
+        </section>
+
+        <section class="form-panel" id="register-panel" role="tabpanel" aria-labelledby="register-tab" hidden>
+          <form id="register-form" novalidate>
+            <div class="field-group">
+              <label for="register-name">Full name</label>
+              <input id="register-name" name="name" type="text" autocomplete="name" placeholder="Your name" required>
+            </div>
+
+            <div class="field-group">
+              <label for="register-email">Email address</label>
+              <input id="register-email" name="email" type="email" autocomplete="email" placeholder="you@example.com" required>
+            </div>
+
+            <div class="field-group">
+              <label for="register-password">Password</label>
+              <input id="register-password" name="password" type="password" autocomplete="new-password" minlength="8" placeholder="At least 8 characters" required>
+              <small class="field-hint">Use at least 8 characters.</small>
+            </div>
+
+            <button class="button button-primary button-full" id="register-submit" type="submit">Create account</button>
+          </form>
+          <p class="form-switch-copy">Already have an account? <button class="text-button" id="open-login" type="button">Log in</button></p>
+        </section>
+      </div>
+      <p class="auth-legal">By using this workspace, you agree to keep your account details private.</p>
+    </section>
+  </main>
+</body>
+</html>
