@@ -296,6 +296,99 @@ app.post('/api/tasks', (req, res) => {
   }
 });
 
+// Get all tasks that belong to the logged-in user.
+app.get('/api/tasks', (req, res) => {
+  if (!req.session.userId) {
+    return res.status(401).json({ message: 'You must be logged in to view tasks.' });
+  }
+
+  try {
+    // Use the session user ID so users only receive their own tasks.
+    const tasks = db.prepare(
+      'SELECT id, user_id, title, description, status, created_at FROM Tasks WHERE user_id = ? ORDER BY created_at DESC, id DESC'
+    ).all(req.session.userId);
+
+    return res.status(200).json({ tasks });
+  } catch (error) {
+    console.error('Get tasks error:', error);
+    return res.status(500).json({ message: 'Could not retrieve tasks.' });
+  }
+});
+
+// Update one task that belongs to the logged-in user.
+app.put('/api/tasks/:id', (req, res) => {
+  if (!req.session.userId) {
+    return res.status(401).json({ message: 'You must be logged in to update a task.' });
+  }
+
+  const taskIdText = req.params.id;
+  if (!/^[1-9]\d*$/.test(taskIdText) || !Number.isSafeInteger(Number(taskIdText))) {
+    return res.status(400).json({ message: 'Task ID must be a positive integer.' });
+  }
+
+  try {
+    const body = req.body || {};
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+      return res.status(400).json({ message: 'Request body must be a JSON object.' });
+    }
+
+    const hasTitle = Object.prototype.hasOwnProperty.call(body, 'title');
+    const hasDescription = Object.prototype.hasOwnProperty.call(body, 'description');
+    const hasStatus = Object.prototype.hasOwnProperty.call(body, 'status');
+
+    if (!hasTitle && !hasDescription && !hasStatus) {
+      return res.status(400).json({ message: 'Provide a title, description, or status to update.' });
+    }
+
+    if (hasTitle && (typeof body.title !== 'string' || !body.title.trim())) {
+      return res.status(400).json({ message: 'Task title cannot be empty.' });
+    }
+
+    if (hasDescription && typeof body.description !== 'string') {
+      return res.status(400).json({ message: 'Task description must be text.' });
+    }
+
+    const allowedStatuses = ['Pending', 'In Progress', 'Completed'];
+    if (hasStatus && !allowedStatuses.includes(body.status)) {
+      return res.status(400).json({
+        message: 'Status must be Pending, In Progress, or Completed.'
+      });
+    }
+
+    const userId = req.session.userId;
+
+    // Check ownership before updating; both IDs are part of this query.
+    const existingTask = db.prepare(
+      'SELECT id, title, description, status FROM Tasks WHERE id = ? AND user_id = ?'
+    ).get(Number(taskIdText), userId);
+
+    if (!existingTask) {
+      return res.status(404).json({ message: 'Task not found.' });
+    }
+
+    const updatedTitle = hasTitle ? body.title.trim() : existingTask.title;
+    const updatedDescription = hasDescription ? body.description.trim() : existingTask.description;
+    const updatedStatus = hasStatus ? body.status : existingTask.status;
+
+    db.prepare(
+      'UPDATE Tasks SET title = ?, description = ?, status = ? WHERE id = ? AND user_id = ?'
+    ).run(updatedTitle, updatedDescription, updatedStatus, Number(taskIdText), userId);
+
+    // Return the updated task without exposing another user's data.
+    const updatedTask = db.prepare(
+      'SELECT id, user_id, title, description, status, created_at FROM Tasks WHERE id = ? AND user_id = ?'
+    ).get(Number(taskIdText), userId);
+
+    return res.status(200).json({
+      message: 'Task updated successfully.',
+      task: updatedTask
+    });
+  } catch (error) {
+    console.error('Update task error:', error);
+    return res.status(500).json({ message: 'Could not update the task.' });
+  }
+});
+
 app.listen(PORT, () => {
   console.log(`Server is running at http://localhost:${PORT}`);
 });
