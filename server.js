@@ -10,7 +10,7 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 
 // Change this value if VS Code Live Server shows a different origin.
-const FRONTEND_ORIGIN = 'http://127.0.0.1:5500';
+const FRONTEND_ORIGIN = 'http://127.0.0.1:5501';
 
 // Middleware must be set up before the API routes.
 app.use(express.json());
@@ -27,7 +27,8 @@ app.use(session({
   cookie: {
     httpOnly: true,
     sameSite: 'lax',
-    secure: false
+    secure: false,
+    maxAge: 1000 * 60 * 60 * 24
   }
 }));
 
