@@ -117,13 +117,43 @@
   <template id="task-template">
     <article class="task-card">
       <div class="task-card-main">
-        <div class="task-title-row">
-          <h3 class="task-title"></h3>
-          <span class="status-badge"></span>
+        <div class="task-view">
+          <div class="task-title-row">
+            <h3 class="task-title"></h3>
+            <span class="status-badge"></span>
+          </div>
+          <p class="task-description"></p>
+          <p class="task-created"></p>
         </div>
-        <p class="task-description"></p>
-        <p class="task-created"></p>
+
+        <form class="task-edit-form" aria-label="Edit task" hidden novalidate>
+          <div class="field-group">
+            <label>Task title
+              <input class="edit-title" name="title" type="text" maxlength="160" required>
+            </label>
+          </div>
+          <div class="field-group">
+            <label>Description
+              <textarea class="edit-description" name="description" rows="3"></textarea>
+            </label>
+          </div>
+          <div class="field-group">
+            <label>Status
+              <select class="edit-status" name="status">
+                <option value="Pending">Pending</option>
+                <option value="In Progress">In Progress</option>
+                <option value="Completed">Completed</option>
+              </select>
+            </label>
+          </div>
+          <p class="task-edit-message" role="status" aria-live="polite"></p>
+          <div class="task-edit-actions">
+            <button class="button button-small button-primary" type="submit">Save changes</button>
+            <button class="button button-small button-outline" type="button" data-action="cancel-edit">Cancel</button>
+          </div>
+        </form>
       </div>
+
       <div class="task-actions">
         <button class="button button-small button-edit" type="button" data-action="edit">Edit</button>
         <button class="button button-small button-danger" type="button" data-action="delete">Delete</button>

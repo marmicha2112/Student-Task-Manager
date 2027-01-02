@@ -172,52 +172,24 @@ taskList.addEventListener('click', async (event) => {
   if (!task) return;
 
   if (actionButton.dataset.action === 'edit') {
-    const title = window.prompt('Task title:', task.title);
-    if (title === null) return;
+    const editForm = taskCard.querySelector('.task-edit-form');
+    taskCard.querySelector('.task-title').closest('.task-view').hidden = true;
+    taskCard.querySelector('.task-actions').hidden = true;
+    editForm.querySelector('.edit-title').value = task.title;
+    editForm.querySelector('.edit-description').value = task.description || '';
+    editForm.querySelector('.edit-status').value = task.status;
+    editForm.querySelector('.task-edit-message').textContent = '';
+    editForm.hidden = false;
+    editForm.querySelector('.edit-title').focus();
+    return;
+  }
 
-    const description = window.prompt('Task description:', task.description || '');
-    if (description === null) return;
-
-    const status = window.prompt(
-      'Status (Pending, In Progress, or Completed):',
-      task.status
-    );
-    if (status === null) return;
-
-    if (!title.trim()) {
-      showTaskMessage('Task title cannot be empty.');
-      return;
-    }
-
-    if (!['Pending', 'In Progress', 'Completed'].includes(status)) {
-      showTaskMessage('Choose Pending, In Progress, or Completed as the status.');
-      return;
-    }
-
-    try {
-      const response = await fetch(`${API_BASE_URL}/api/tasks/${task.id}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({
-          title: title.trim(),
-          description: description.trim(),
-          status
-        })
-      });
-
-      const result = await response.json();
-      if (!response.ok) {
-        showTaskMessage(result.message || 'Could not update the task.');
-        return;
-      }
-
-      showTaskMessage(result.message || 'Task updated successfully.', 'success');
-      await loadTasks();
-    } catch (error) {
-      console.error('Update task request failed:', error);
-      showTaskMessage(error.message || 'Could not connect to the server.');
-    }
+  if (actionButton.dataset.action === 'cancel-edit') {
+    const editForm = taskCard.querySelector('.task-edit-form');
+    editForm.hidden = true;
+    taskCard.querySelector('.task-view').hidden = false;
+    taskCard.querySelector('.task-actions').hidden = false;
+    return;
   }
 
   if (actionButton.dataset.action === 'delete') {
@@ -242,6 +214,52 @@ taskList.addEventListener('click', async (event) => {
       console.error('Delete task request failed:', error);
       showTaskMessage(error.message || 'Could not connect to the server.');
     }
+  }
+});
+
+// Save the edited values from the form shown inside a task card.
+taskList.addEventListener('submit', async (event) => {
+  const editForm = event.target.closest('.task-edit-form');
+  if (!editForm) return;
+
+  event.preventDefault();
+  const taskCard = editForm.closest('.task-card');
+  const task = allTasks.find((item) => String(item.id) === taskCard.dataset.taskId);
+  const title = editForm.querySelector('.edit-title').value.trim();
+  const description = editForm.querySelector('.edit-description').value.trim();
+  const status = editForm.querySelector('.edit-status').value;
+  const message = editForm.querySelector('.task-edit-message');
+  const saveButton = editForm.querySelector('button[type="submit"]');
+
+  if (!title) {
+    message.textContent = 'Task title cannot be empty.';
+    return;
+  }
+
+  saveButton.disabled = true;
+  message.textContent = '';
+
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/tasks/${task.id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ title, description, status })
+    });
+
+    const result = await response.json();
+    if (!response.ok) {
+      message.textContent = result.message || 'Could not update the task.';
+      return;
+    }
+
+    await loadTasks();
+    showTaskMessage(result.message || 'Task updated successfully.', 'success');
+  } catch (error) {
+    console.error('Update task request failed:', error);
+    message.textContent = 'Could not connect to the server. Please try again.';
+  } finally {
+    saveButton.disabled = false;
   }
 });
 
